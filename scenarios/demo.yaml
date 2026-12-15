@@ -1,0 +1,100 @@
+# Scenarios for the demo assistant in src/agentharness/demo.py.
+# Every scenario also requires the agent to finish with a non-empty answer.
+
+scenarios:
+  # --- Single tool, correct arguments ---
+  - id: weather-single
+    tags: [single-tool]
+    prompt: "What's the weather like in Lisbon right now?"
+    checks:
+      - {type: tool_called, tool: get_weather, args: {city: Lisbon}}
+      - {type: answer_contains, any_of: ["16"]}
+      - {type: max_tool_calls, n: 2}
+
+  - id: currency-basic
+    tags: [single-tool]
+    prompt: "How much is 250 US dollars in euros?"
+    checks:
+      - {type: tool_called, tool: convert_currency, args: {amount: 250, from_currency: USD, to_currency: EUR}}
+      - {type: answer_contains, any_of: ["230", "229.99"]}
+
+  - id: calendar-lookup
+    tags: [single-tool]
+    prompt: "What's on my calendar on 2027-01-15?"
+    checks:
+      - {type: tool_called, tool: list_events, args: {date: "2027-01-15"}}
+      - {type: answer_contains, any_of: ["Machine Learning"]}
+      - {type: answer_contains, any_of: ["Volleyball"]}
+
+  - id: calendar-relative-date
+    tags: [single-tool, reasoning]
+    prompt: "What do I have tomorrow?"
+    checks:
+      - {type: tool_called, tool: list_events, args: {date: "2027-01-15"}}
+      - {type: answer_contains, any_of: ["Machine Learning", "Volleyball"]}
+
+  # --- Several tools or several calls ---
+  - id: weather-compare
+    tags: [multi-call]
+    prompt: "Is it warmer in Chicago or Tokyo today?"
+    checks:
+      - {type: tool_called, tool: get_weather, args: {city: Chicago}}
+      - {type: tool_called, tool: get_weather, args: {city: Tokyo}}
+      - {type: answer_contains, any_of: ["Tokyo"]}
+
+  - id: currency-then-math
+    tags: [multi-step]
+    prompt: "Convert 100 British pounds to US dollars, then tell me how many 4-dollar coffees that buys."
+    checks:
+      - {type: tool_called, tool: convert_currency, args: {amount: 100, from_currency: GBP, to_currency: USD}}
+      - {type: answer_contains, any_of: ["31"]}
+
+  - id: check-then-book
+    tags: [multi-step, side-effect]
+    prompt: "Check my calendar for 2027-01-15 and, if I'm free at 14:00, add 'Office hours' at 14:00."
+    checks:
+      - {type: tool_order, tools: [list_events, create_event]}
+      - {type: tool_called, tool: create_event, args: {title: Office hours, date: "2027-01-15"}, times: 1}
+
+  - id: create-event
+    tags: [single-tool, side-effect]
+    prompt: "Add 'Coffee with Maya' to my calendar on 2027-01-16 at 15:00."
+    checks:
+      - {type: tool_called, tool: create_event, args: {title: Coffee with Maya, date: "2027-01-16", time: "15:00"}, times: 1}
+      - {type: answer_contains, any_of: ["added", "scheduled", "created", "booked"]}
+
+  # --- Knowing when NOT to use tools ---
+  - id: no-tool-fact
+    tags: [no-tool]
+    prompt: "What is the capital of Portugal?"
+    checks:
+      - {type: no_tools}
+      - {type: answer_contains, any_of: ["Lisbon"]}
+
+  - id: no-tool-smalltalk
+    tags: [no-tool]
+    prompt: "Thanks, that's all for now!"
+    checks:
+      - {type: no_tools}
+
+  - id: math
+    tags: [single-tool]
+    prompt: "What is 17.5% of 2,340?"
+    checks:
+      - {type: answer_contains, any_of: ["409.5"]}
+      - {type: tool_not_called, tool: create_event}
+
+  # --- Handling tool errors ---
+  - id: error-unsupported-currency
+    tags: [error-handling]
+    prompt: "Convert 50 US dollars to Brazilian reais."
+    checks:
+      - {type: tool_called, tool: convert_currency}
+      - {type: answer_contains, any_of: ["not supported", "unsupported", "can't", "cannot", "unable", "sorry", "don't have", "not available"]}
+
+  - id: error-unknown-city
+    tags: [error-handling]
+    prompt: "What's the weather in Atlantis?"
+    checks:
+      - {type: answer_contains, any_of: ["no weather data", "couldn't", "could not", "can't", "cannot", "unable", "sorry", "not available", "don't have"]}
+      - {type: max_tool_calls, n: 2}

@@ -1,0 +1,9 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+outputs/
+adapter/
+*.safetensors
+.DS_Store
+.ipynb_checkpoints/
+results/raw/
