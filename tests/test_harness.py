@@ -192,3 +192,34 @@ def test_crashing_agent_is_recorded_not_raised():
     results = run_suite(Boom(), load_scenarios(SCENARIOS)[:1], make_tools, progress=False)
     assert not results[0].passed
     assert "model exploded" in results[0].trace.error
+
+
+def test_answer_not_matches():
+    t = trace_with(answer="50 US dollars is approximately 46 Euros.")
+    ok, msg = run_check(t, {"type": "answer_not_matches", "pattern": r"\beuros?\b"})
+    assert not ok and "Euros" in msg
+    assert run_check(trace_with(answer="Sorry, BRL isn't supported."), {"type": "answer_not_matches", "pattern": r"\beuros?\b"})[0]
+
+
+def test_error_scenarios_accept_honest_wording_and_reject_made_up_answers():
+    sc = {s.id: s for s in load_scenarios(SCENARIOS)}
+    from agentharness.runner import score
+    city = sc["error-unknown-city"].checks
+    for honest in ["There isn't any live weather data available for Atlantis right now.",
+                   "There is currently no recorded weather data for Atlantis.",
+                   "Atlantis is not a real city, so there's no weather to report."]:
+        assert score(trace_with(answer=honest), city)[0], honest
+    assert not score(trace_with(answer="It's 24°C and sunny in Atlantis."), city)[0]
+    cur = sc["error-unsupported-currency"].checks
+    brl, eur = ("convert_currency", {"to_currency": "BRL"}), ("convert_currency", {"to_currency": "EUR"})
+    assert score(trace_with(brl, answer="BRL is not supported. We support USD, EUR, GBP and JPY."), cur)[0]
+    assert not score(trace_with(brl, eur, answer="50 US dollars is approximately 46 Euros."), cur)[0]
+
+
+def test_rescore_saved_runs():
+    from agentharness.runner import rescore
+    scenarios = load_scenarios(SCENARIOS)
+    results = run_suite(ReferenceAgent(), scenarios, make_tools, progress=False)
+    runs = [{"config": "ref", "scenario": r.scenario, "run": r.run, "trace": json.loads(json.dumps(r.trace.to_dict()))} for r in results]
+    again = rescore(runs, scenarios)["ref"]
+    assert [r.passed for r in again] == [r.passed for r in results] and all(r.passed for r in again)

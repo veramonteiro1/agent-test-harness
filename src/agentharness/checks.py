@@ -76,6 +76,11 @@ def answer_matches(trace: Trace, pattern: str) -> CheckResult:
     return ok, f"answer {'matches' if ok else 'does not match'} /{pattern}/"
 
 
+def answer_not_matches(trace: Trace, pattern: str) -> CheckResult:
+    m = re.search(pattern, trace.final_answer, flags=re.IGNORECASE)
+    return m is None, "answer avoids /" + pattern + "/" if m is None else f"answer says '{m.group(0)}', which it shouldn't"
+
+
 def finished(trace: Trace) -> CheckResult:
     ok = trace.error is None and bool(trace.final_answer.strip())
     return ok, "finished with an answer" if ok else f"did not finish: {trace.error or 'empty answer'}"
@@ -90,6 +95,7 @@ CHECKS: dict[str, Callable[..., CheckResult]] = {
     "no_tool_errors": no_tool_errors,
     "answer_contains": answer_contains,
     "answer_matches": answer_matches,
+    "answer_not_matches": answer_not_matches,
     "finished": finished,
 }
 

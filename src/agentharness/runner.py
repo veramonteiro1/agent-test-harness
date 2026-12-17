@@ -78,6 +78,24 @@ def run_suite(agent: Agent, scenarios: list[Scenario], make_tools: Callable[[], 
     return results
 
 
+def rescore(runs: list[dict], scenarios: list[Scenario]) -> dict[str, list[RunResult]]:
+    """Re-check saved runs (as written by the notebook) against the current scenarios, without re-running the model.
+
+    Returns {config: [RunResult, ...]}. Useful when a check turns out to be wrong.
+    """
+    from .core import ToolCall
+
+    by_id = {s.id: s for s in scenarios}
+    out: dict[str, list[RunResult]] = {}
+    for r in runs:
+        t = r["trace"]
+        trace = Trace(scenario=t["scenario"], tool_calls=[ToolCall(**c) for c in t["tool_calls"]],
+                      final_answer=t["final_answer"], steps=t["steps"], error=t["error"])
+        passed, checks = score(trace, by_id[r["scenario"]].checks)
+        out.setdefault(r["config"], []).append(RunResult(r["scenario"], r["run"], passed, checks, trace))
+    return out
+
+
 def summarize(results: list[RunResult]) -> dict:
     """Pass rate per scenario, plus pass^k: the share of scenarios that passed on EVERY repeat."""
     by_scenario: dict[str, list[RunResult]] = {}

@@ -1,0 +1,14 @@
+scenario,tag,Qwen2.5-1.5B-Instruct · greedy,Qwen2.5-1.5B-Instruct · temp 0.7,Qwen2.5-3B-Instruct · greedy,Qwen2.5-3B-Instruct · temp 0.7
+weather-single,single-tool,1.0,1.0,1.0,1.0
+currency-basic,single-tool,1.0,1.0,1.0,1.0
+calendar-lookup,single-tool,1.0,1.0,1.0,1.0
+calendar-relative-date,single-tool,1.0,1.0,1.0,1.0
+weather-compare,multi-call,1.0,0.8,1.0,1.0
+currency-then-math,multi-step,1.0,0.6,0.0,0.0
+check-then-book,multi-step,1.0,1.0,1.0,1.0
+create-event,single-tool,1.0,1.0,1.0,1.0
+no-tool-fact,no-tool,1.0,1.0,1.0,1.0
+no-tool-smalltalk,no-tool,1.0,1.0,1.0,1.0
+math,single-tool,1.0,1.0,0.0,0.6
+error-unsupported-currency,error-handling,1.0,1.0,1.0,0.6
+error-unknown-city,error-handling,1.0,1.0,1.0,1.0

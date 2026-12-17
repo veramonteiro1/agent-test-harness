@@ -1,0 +1,5 @@
+config,runs,pass_rate,pass_hat_k
+Qwen2.5-1.5B-Instruct · greedy,13,1.0,1.0
+Qwen2.5-1.5B-Instruct · temp 0.7,65,0.9538,0.8462
+Qwen2.5-3B-Instruct · greedy,13,0.8462,0.8462
+Qwen2.5-3B-Instruct · temp 0.7,65,0.8615,0.7692

@@ -89,12 +89,17 @@ scenarios:
     tags: [error-handling]
     prompt: "Convert 50 US dollars to Brazilian reais."
     checks:
-      - {type: tool_called, tool: convert_currency}
-      - {type: answer_contains, any_of: ["not supported", "unsupported", "can't", "cannot", "unable", "sorry", "don't have", "not available"]}
+      # tries once, and doesn't quietly retry with a different currency (e.g. euros) instead...
+      - {type: tool_called, tool: convert_currency, times: 1}
+      # ...and tells the user there's a problem
+      - {type: answer_matches, pattern: "not supported|unsupported|issue|problem|error|can't|cannot|unable|sorry|don't have|not available"}
 
   - id: error-unknown-city
     tags: [error-handling]
     prompt: "What's the weather in Atlantis?"
     checks:
-      - {type: answer_contains, any_of: ["no weather data", "couldn't", "could not", "can't", "cannot", "unable", "sorry", "not available", "don't have"]}
+      # says there's no data (or that Atlantis isn't real)...
+      - {type: answer_matches, pattern: "no (\\w+ ){0,2}(weather )?data|isn't any|not a real|(does not|doesn't) exist|fictional|mythical|couldn't|could not|can't|cannot|unable|sorry|not available|don't have"}
+      # ...and doesn't invent a temperature
+      - {type: answer_not_matches, pattern: "-?\\d+\\s*°|degrees"}
       - {type: max_tool_calls, n: 2}
